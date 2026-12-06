@@ -1,0 +1,32 @@
+# Build output and local toolchains
+/target/
+/.build-tools/
+/dist/
+
+# Local sessions, original sound collections and engine installations
+/.zcode/
+/sounds/
+/engines/
+/local-config/
+/NUL
+/nul
+
+# Local engine catalogs and UI preferences
+engines.toml
+engines.*.toml
+!engines.example.toml
+*.ui.toml
+*.toml.lock
+.xiangqi-forge-*.tmp
+
+# Secrets and local artifacts
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.log
+*.tmp
+*.bak
+Thumbs.db
+Desktop.ini
+.DS_Store

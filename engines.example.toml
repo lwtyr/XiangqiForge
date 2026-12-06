@@ -1,0 +1,17 @@
+# Relative paths in this file are resolved from this file's directory.
+# Copy to engines.toml and point executable at an engine installed locally.
+[[engines]]
+id = "pikafish"
+name = "Pikafish"
+executable = "engines/pikafish/pikafish.exe"
+protocol = "AutoDetect"
+# working_dir defaults to the executable's directory.
+
+[engines.options]
+Threads = "1"
+Hash = "32"
+# GUI analysis uses up to three advertised PVs; play searches use one.
+MultiPV = "3"
+# pikafish.nnue is discovered alongside the executable automatically.
+# An explicit EvalFile is relative to this catalog, e.g.:
+# EvalFile = "engines/pikafish/pikafish.nnue"

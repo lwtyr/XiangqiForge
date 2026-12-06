@@ -1,0 +1,24 @@
+[package]
+name = "xiangqi-engine"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+description = "UCI/UCCI protocol codecs, engine process management and configuration"
+
+[dependencies]
+tokio.workspace = true
+serde.workspace = true
+toml.workspace = true
+xiangqi-core.workspace = true
+
+[[bin]]
+name = "mock-engine"
+path = "tests/support/mock_engine.rs"
+required-features = ["mock-engine"]
+
+[features]
+mock-engine = []
+
+[[test]]
+name = "manager_integration"
+required-features = ["mock-engine"]

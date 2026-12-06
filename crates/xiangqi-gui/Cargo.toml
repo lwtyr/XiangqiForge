@@ -1,0 +1,42 @@
+[package]
+name = "xiangqi-gui"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+description = "Xiangqi desktop client with analysis, engine matches and position editing"
+default-run = "xiangqi-gui"
+
+[dependencies]
+eframe.workspace = true
+xiangqi-core.workspace = true
+xiangqi-engine.workspace = true
+tokio.workspace = true
+ab_glyph = "0.2"
+serde.workspace = true
+toml.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+rfd = { version = "0.15.4", default-features = false }
+windows-sys = { version = "0.61.2", features = ["Win32_Media_Audio"] }
+
+[features]
+mock-engine = []
+
+[[bin]]
+name = "xiangqi-gui"
+path = "src/main.rs"
+
+[[bin]]
+name = "gui-mock-engine"
+path = "../xiangqi-engine/tests/support/mock_engine.rs"
+required-features = ["mock-engine"]
+
+[[test]]
+name = "bridge_integration"
+path = "tests/bridge_integration.rs"
+required-features = ["mock-engine"]
+
+[[test]]
+name = "match_integration"
+path = "tests/match_integration.rs"
+required-features = ["mock-engine"]
