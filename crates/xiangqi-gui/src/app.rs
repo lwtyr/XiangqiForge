@@ -106,6 +106,16 @@ impl XiangqiApp {
     pub fn new(cc: &eframe::CreationContext<'_>, startup: StartupOptions) -> Self {
         install_style(&cc.egui_ctx);
         let mut logs = LogStore::default();
+        if let Some(render_state) = &cc.wgpu_render_state {
+            let adapter = render_state.adapter.get_info();
+            logs.push(
+                None,
+                format!(
+                    "图形后端 / Graphics: {:?} ({})",
+                    adapter.backend, adapter.name
+                ),
+            );
+        }
         let font_warning = match fonts::install(&cc.egui_ctx) {
             Ok(path) => {
                 logs.push(None, format!("中文字体 / Font: {}", path.display()));

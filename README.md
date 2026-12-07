@@ -35,9 +35,11 @@ cargo run --locked -p xiangqi-gui -- --engine "C:/engines/pikafish/pikafish.exe"
 cargo run --locked -p xiangqi-gui -- --config "local-config/engines.toml"
 ```
 
-引擎可执行文件、NNUE 权重和系统中文字体由使用者本地提供。可用 `XIANGQIFORGE_FONT` 指定字体文件；GUI 需要支持 wgpu 对应后端的显卡驱动。
+引擎可执行文件、NNUE 权重和系统中文字体由使用者本地提供。可用 `XIANGQIFORGE_FONT` 指定字体文件；首次成功加载的完整字体在进程内共享，避免 egui 初始化时复制整份文件，修改字体设置后需要重启。
 
-构建优化版本：
+Windows 默认仅初始化 wgpu 的 OpenGL 后端，以降低空闲内存；若图形初始化失败且应用尚未创建，会尝试一次 wgpu 主后端（如 Vulkan / DX12）。显式设置 `WGPU_BACKEND` 时沿用该设置且不自动回退，例如 `gl` 或 `vulkan`；其他平台保留框架默认策略。GUI 日志会显示实际后端与显卡名称，运行仍需要兼容的显卡驱动。
+
+日常使用建议构建 Release 版本，启用优化并剥离符号以减小 EXE：
 
 ```sh
 cargo build --locked --release -p xiangqi-gui
@@ -63,6 +65,20 @@ XIANGQIFORGE_BUILD_CACHE='D:/XiangqiForge-build-cache' bash scripts/cargo-window
 ```
 
 GNU helper 的产物位于 `<缓存根目录>/1.91.1-x86_64-pc-windows-gnu/target/release/xiangqi-gui.exe`；调试构建位于相应的 `target/debug/`。
+
+### Windows 内存实测
+
+2026-12-07 在 Windows / NVIDIA GeForce GTX 1660 Ti 上，以独立空白配置、系统 `msyh.ttc` 字体、未连接引擎和相同窗口尺寸测试。窗口最小化后，在启动约 30～85 秒间分别采样三次：
+
+| 程序 | EXE 大小 | 私有内存 | 工作集 |
+| --- | ---: | ---: | ---: |
+| 优化前 Debug，默认多后端 | 234.76 MiB | 404～406 MiB | 434～436 MiB |
+| 同一 Debug，仅设置 `WGPU_BACKEND=gl` | 234.76 MiB | 232 MiB | 232.5 MiB |
+| 优化后 Release，默认配置 | 18.44 MiB | 142 MiB | 138.4 MiB |
+
+本机空白私有内存下降约 65%，EXE 缩小约 92%；两者是不同指标。翻转、缩放和试听后私有内存曾升至约 283 MiB，最小化闲置后回落并稳定在约 145 MiB。
+
+真实 Pikafish 三路无限分析时，GUI 私有内存约 326～336 MiB、工作集约 243 MiB；停止分析并回收引擎后，GUI 私有内存回落至约 196 MiB。独立引擎进程当时约占 264 MiB 私有内存，未计入 GUI 数据。以上为有限时段的场景实测，显卡驱动、窗口大小、音频和引擎状态都会影响内存，不能把空白值当作运行上限或长期无泄漏证明。
 
 ## 桌面对弈与分析
 
@@ -157,6 +173,8 @@ cargo clippy --locked -j 1 --workspace --all-targets --features xiangqi-engine/m
 两个 Mock feature 启用测试专用引擎与进程集成测试，不影响正常 GUI 入口。`default-members` 仅包含 `xiangqi-core`，所以单独 `cargo test` 不会覆盖整个工作区。Windows GNU 环境可将 `cargo` 换成 `bash scripts/cargo-windows-gnu.sh`；依赖已缓存时可加 `--offline`。
 
 `v0.1.0` 发布前验证：**457 项通过、0 失败、1 项既定耗时 Perft 跳过**；格式检查、严格 Clippy 和 Windows GNU 调试构建通过。桌面试听确认播放接口接受请求，未对扬声器实际听感作验证。
+
+当前 `Unreleased` 优化回归：**470 项通过、0 失败、1 项既定耗时 Perft 跳过**；新增 13 项启动回退与字体缓存测试，格式检查、严格 Clippy 和 Windows GNU Release 构建通过。桌面验证了中文显示、翻转、缩放、吃子音播放接口、真实 Pikafish 三路分析与自动落子、悔棋、历史前进及关闭回收。初始化失败回退由故障注入单测验证，尚未在不支持 OpenGL 的显卡上实测；手动点选与拖拽本轮未完成桌面复测。
 
 耗时 Perft 与逐着节点检查：
 
